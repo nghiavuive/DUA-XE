@@ -59,6 +59,32 @@ skidCanvas.width = skidCanvas.height = SKID_RES;
 const skidCtx = skidCanvas.getContext("2d");
 skidCtx.fillStyle = "#ffffff";
 skidCtx.fillRect(0, 0, SKID_RES, SKID_RES);
+
+function worldToSkidPx(x, z) {
+  const u = x / WORLD_SIZE + 0.5;
+  const v = -z / WORLD_SIZE + 0.5;
+  return [u * SKID_RES, (1 - v) * SKID_RES];
+}
+
+// Vẽ sẵn con đường đất nâu dọc theo các chốt, để người chơi thấy rõ đường đi ngay từ đầu (không phải chờ tích vệt).
+{
+  const pts = [...WAYPOINTS, WAYPOINTS[0]].map(([x, z]) => worldToSkidPx(x, z));
+  const layers = [
+    { width: 76, color: "rgba(107,78,46,0.3)" },
+    { width: 54, color: "rgba(99,70,40,0.5)" },
+    { width: 34, color: "rgba(89,61,34,0.75)" },
+  ];
+  for (const layer of layers) {
+    skidCtx.strokeStyle = layer.color;
+    skidCtx.lineWidth = layer.width;
+    skidCtx.lineCap = "round";
+    skidCtx.lineJoin = "round";
+    skidCtx.beginPath();
+    pts.forEach(([px, py], i) => (i === 0 ? skidCtx.moveTo(px, py) : skidCtx.lineTo(px, py)));
+    skidCtx.stroke();
+  }
+}
+
 const skidTexture = new T.CanvasTexture(skidCanvas);
 skidTexture.encoding = T.sRGBEncoding;
 
@@ -66,11 +92,6 @@ const ground = new T.Mesh(groundGeo, new T.MeshStandardMaterial({ vertexColors: 
 ground.receiveShadow = true;
 scene.add(ground);
 
-function worldToSkidPx(x, z) {
-  const u = x / WORLD_SIZE + 0.5;
-  const v = -z / WORLD_SIZE + 0.5;
-  return [u * SKID_RES, (1 - v) * SKID_RES];
-}
 const skidLast = new Map(); // id -> {x, z}
 let skidDirty = false;
 function paintSkid(id, x, z, yaw) {
