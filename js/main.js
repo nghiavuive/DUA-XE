@@ -215,7 +215,7 @@ function buildSignMesh(label, color) {
     new T.ExtrudeGeometry(arrowShape, { depth: 0.1, bevelEnabled: false }),
     new T.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true })
   );
-  board.rotation.y = Math.PI / 2;
+  board.rotation.y = -Math.PI / 2;
   board.position.set(0, 3.0, 0);
   board.castShadow = true;
   g.add(board);
@@ -233,8 +233,8 @@ function buildSignMesh(label, color) {
     new T.PlaneGeometry(0.6, 0.6),
     new T.MeshStandardMaterial({ map: new T.CanvasTexture(tagCanvas), transparent: true })
   );
-  tag.position.set(-0.28, 3.0, 0.06);
-  tag.rotation.y = Math.PI / 2;
+  tag.position.set(-0.28, 3.0, -0.06);
+  tag.rotation.y = -Math.PI / 2;
   g.add(tag);
 
   return g;
