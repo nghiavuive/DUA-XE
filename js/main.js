@@ -129,7 +129,116 @@ WAYPOINTS.forEach(([x, z], i) => {
     pole.castShadow = true;
     scene.add(pole);
   }
+
+  // biển chỉ dẫn: đặt lệch bên phải đường, mũi tên quay về hướng chốt kế tiếp
+  const [nx, nz] = WAYPOINTS[nextCheckpoint(i)];
+  const dirAngle = Math.atan2(nx - x, nz - z);
+  const perpX = Math.cos(dirAngle), perpZ = -Math.sin(dirAngle);
+  const sign = buildSignMesh(String(i === 0 ? LAPS_TO_WIN : i), i === 0 ? 0xffd166 : 0x2fae4b);
+  sign.position.set(x + perpX * 6.5, h, z + perpZ * 6.5);
+  sign.rotation.y = dirAngle;
+  scene.add(sign);
 });
+
+// Cây & đá low-poly rải rác hai bên đường để cảnh thêm sống động (tránh mọc ngay trên đường đua).
+function buildTree() {
+  const g = new T.Group();
+  const trunk = new T.Mesh(
+    new T.CylinderGeometry(0.22, 0.3, 1.8, 6),
+    new T.MeshStandardMaterial({ color: 0x5a4027, roughness: 1, flatShading: true })
+  );
+  trunk.position.y = 0.9;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const leafColor = [0x2f7a3b, 0x3a8f45, 0x276b34][Math.floor(Math.random() * 3)];
+  const leafMat = new T.MeshStandardMaterial({ color: leafColor, roughness: 0.9, flatShading: true });
+  for (let i = 0; i < 3; i++) {
+    const cone = new T.Mesh(new T.ConeGeometry(1.3 - i * 0.28, 1.5, 7), leafMat);
+    cone.position.y = 1.9 + i * 1.0;
+    cone.castShadow = true;
+    g.add(cone);
+  }
+  return g;
+}
+function buildRock() {
+  const geo = new T.DodecahedronGeometry(0.5 + Math.random() * 0.5, 0);
+  const mat = new T.MeshStandardMaterial({ color: 0x8a8578, roughness: 1, flatShading: true });
+  const rock = new T.Mesh(geo, mat);
+  rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+  rock.castShadow = true;
+  return rock;
+}
+{
+  const minDistToPath = (x, z) => {
+    let best = Infinity;
+    for (const [wx, wz] of WAYPOINTS) best = Math.min(best, Math.hypot(x - wx, z - wz));
+    return best;
+  };
+  let placed = 0, attempts = 0;
+  while (placed < 90 && attempts < 1000) {
+    attempts++;
+    const x = (Math.random() - 0.5) * 420;
+    const z = (Math.random() - 0.5) * 420;
+    if (minDistToPath(x, z) < 22) continue;
+    const h = terrainHeight(x, z);
+    const deco = Math.random() < 0.7 ? buildTree() : buildRock();
+    deco.position.x = x; deco.position.z = z; deco.position.y += h;
+    const s = 0.8 + Math.random() * 0.6;
+    deco.scale.setScalar(s);
+    scene.add(deco);
+    placed++;
+  }
+}
+
+// Biển chỉ dẫn: cọc gỗ + tấm mũi tên low-poly, đặt bên đường tại mỗi chốt, xoay theo hướng tới chốt kế tiếp.
+function buildSignMesh(label, color) {
+  const g = new T.Group();
+  const post = new T.Mesh(
+    new T.CylinderGeometry(0.18, 0.22, 3.4, 6),
+    new T.MeshStandardMaterial({ color: 0x6b4e2e, roughness: 0.9, flatShading: true })
+  );
+  post.position.y = 1.7;
+  post.castShadow = true;
+  g.add(post);
+
+  // tấm bảng hình mũi tên (đa giác low-poly) chỉ hướng đi tiếp theo
+  const arrowShape = new T.Shape();
+  arrowShape.moveTo(-0.9, -0.55);
+  arrowShape.lineTo(0.35, -0.55);
+  arrowShape.lineTo(0.35, -1.0);
+  arrowShape.lineTo(1.15, 0);
+  arrowShape.lineTo(0.35, 1.0);
+  arrowShape.lineTo(0.35, 0.55);
+  arrowShape.lineTo(-0.9, 0.55);
+  arrowShape.closePath();
+  const board = new T.Mesh(
+    new T.ExtrudeGeometry(arrowShape, { depth: 0.1, bevelEnabled: false }),
+    new T.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true })
+  );
+  board.rotation.y = Math.PI / 2;
+  board.position.set(0, 3.0, 0);
+  board.castShadow = true;
+  g.add(board);
+
+  // số thứ tự chốt, vẽ lên texture nhỏ dán mặt sau tấm bảng cho dễ đọc
+  const tagCanvas = document.createElement("canvas");
+  tagCanvas.width = tagCanvas.height = 64;
+  const tctx = tagCanvas.getContext("2d");
+  tctx.fillStyle = "#1c1206";
+  tctx.font = "bold 40px sans-serif";
+  tctx.textAlign = "center";
+  tctx.textBaseline = "middle";
+  tctx.fillText(label, 32, 34);
+  const tag = new T.Mesh(
+    new T.PlaneGeometry(0.6, 0.6),
+    new T.MeshStandardMaterial({ map: new T.CanvasTexture(tagCanvas), transparent: true })
+  );
+  tag.position.set(-0.28, 3.0, 0.06);
+  tag.rotation.y = Math.PI / 2;
+  g.add(tag);
+
+  return g;
+}
 
 /** Dựng một thân xe offroad low-poly, có 4 bánh xoay riêng + đèn pha, màu theo người chơi. */
 function buildCarMesh(color) {
