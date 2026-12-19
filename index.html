@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Off-Road Online</title>
+<style>
+  :root { --paper: #f2f6fb; --ink: #06101c; --ember: #ff7a1a; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #06101c; color: var(--paper); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 16, 28, 0.78); }
+  #menu[hidden] { display: none; }
+  .panel { width: min(92vw, 420px); background: #0c1d30; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 28px; }
+  .panel h1 { margin: 0 0 4px; font-size: 26px; }
+  .panel p.note { color: #9db1c6; font-size: 13px; margin: 0 0 18px; }
+  .panel label { display: block; font-size: 13px; color: #9db1c6; margin: 14px 0 4px; }
+  .panel input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); background: #06101c; color: var(--paper); font-size: 15px; }
+  .row { display: flex; gap: 10px; margin-top: 16px; }
+  button { cursor: pointer; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 14px; font-weight: 700; }
+  button.primary { background: var(--ember); color: #1a0e00; flex: 1; }
+  button.ghost { background: transparent; color: var(--paper); border: 1px solid rgba(255,255,255,0.25); }
+  #err { color: #ff7a7a; font-size: 13px; margin-top: 10px; min-height: 1.2em; }
+  #lobby { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6,16,28,0.6); }
+  #lobby[hidden] { display: none; }
+  #lobby ol { list-style: none; margin: 14px 0; padding: 0; max-height: 200px; overflow-y: auto; }
+  #lobby li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #hud { position: fixed; inset: 0; pointer-events: none; font-weight: 700; }
+  #hud[hidden] { display: none; }
+  #hud .top-left { position: absolute; top: 14px; left: 14px; background: rgba(6,16,28,0.65); padding: 8px 14px; border-radius: 8px; font-size: 15px; }
+  #hud .top-right { position: absolute; top: 14px; right: 14px; background: rgba(6,16,28,0.65); padding: 8px 14px; border-radius: 8px; font-size: 13px; text-align: right; }
+  #hud .records { position: absolute; bottom: 14px; right: 14px; background: rgba(6,16,28,0.65); padding: 8px 14px; border-radius: 8px; font-size: 13px; text-align: right; color: var(--ember); }
+  #hud .center { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 64px; color: var(--ember); text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+  #hud .finish { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 34px; background: rgba(6,16,28,0.8); padding: 18px 28px; border-radius: 10px; }
+  #hud button { pointer-events: auto; }
+</style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="menu">
+    <div class="panel">
+      <h1>🚙 Off-Road Online</h1>
+      <p class="note">Tạo phòng mới, đọc mã cho bạn bè, hoặc nhập mã để vào phòng có sẵn.</p>
+      <label for="name">Tên của bạn</label>
+      <input id="name" maxlength="16" placeholder="Tay đua">
+      <label for="code">Mã phòng (để trống nếu tạo mới)</label>
+      <input id="code" maxlength="4" inputmode="numeric" placeholder="VD: 1234">
+      <div class="row">
+        <button class="primary" id="btn-create">Tạo phòng mới</button>
+        <button class="primary" id="btn-join">Vào phòng</button>
+      </div>
+      <div id="err"></div>
+    </div>
+  </div>
+
+  <div id="lobby" hidden>
+    <div class="panel">
+      <h1>Mã phòng <span id="lobby-code" style="color:var(--ember)"></span></h1>
+      <p class="note">Đọc mã này cho bạn bè — họ mở cùng trang, nhập mã này vào ô "Mã phòng".</p>
+      <ol id="lobby-list"></ol>
+      <div class="row">
+        <button class="primary" id="btn-start">Bắt đầu đua</button>
+        <button class="ghost" id="btn-leave">Rời phòng</button>
+      </div>
+      <p class="note" id="lobby-wait">Chờ chủ phòng bấm bắt đầu…</p>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div class="top-left" id="hud-lap"></div>
+    <div class="top-right" id="hud-rank"></div>
+    <div class="records" id="hud-records"></div>
+    <div class="center" id="hud-countdown"></div>
+    <div class="finish" id="hud-finish" hidden></div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
