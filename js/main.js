@@ -52,9 +52,48 @@ groundGeo.rotateX(-Math.PI / 2);
   groundGeo.setAttribute("color", color);
   groundGeo.computeVertexNormals();
 }
-const ground = new T.Mesh(groundGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02, flatShading: true }));
+// Vệt bánh xe: vẽ trực tiếp lên texture của mặt đất (bám đúng từng gò đồi), đi qua nhiều lần vệt tự đậm dần lên.
+const SKID_RES = 1024, WORLD_SIZE = 500;
+const skidCanvas = document.createElement("canvas");
+skidCanvas.width = skidCanvas.height = SKID_RES;
+const skidCtx = skidCanvas.getContext("2d");
+skidCtx.fillStyle = "#ffffff";
+skidCtx.fillRect(0, 0, SKID_RES, SKID_RES);
+const skidTexture = new T.CanvasTexture(skidCanvas);
+skidTexture.encoding = T.sRGBEncoding;
+
+const ground = new T.Mesh(groundGeo, new T.MeshStandardMaterial({ vertexColors: true, map: skidTexture, roughness: 0.95, metalness: 0.02, flatShading: true }));
 ground.receiveShadow = true;
 scene.add(ground);
+
+function worldToSkidPx(x, z) {
+  const u = x / WORLD_SIZE + 0.5;
+  const v = -z / WORLD_SIZE + 0.5;
+  return [u * SKID_RES, (1 - v) * SKID_RES];
+}
+const skidLast = new Map(); // id -> {x, z}
+let skidDirty = false;
+function paintSkid(id, x, z, yaw) {
+  const prev = skidLast.get(id);
+  skidLast.set(id, { x, z });
+  if (!prev) return;
+  const dist = Math.hypot(x - prev.x, z - prev.z);
+  if (dist < 0.03 || dist > 6) return; // bỏ qua lúc đứng yên hoặc mới xuất phát/teleport
+  const rad = (yaw * Math.PI) / 180;
+  const perp = { x: Math.cos(rad) * 0.55, z: -Math.sin(rad) * 0.55 }; // vuông góc hướng đi, nửa bề ngang vệt bánh
+  skidCtx.strokeStyle = "rgba(40,28,18,0.1)";
+  skidCtx.lineWidth = 3;
+  skidCtx.lineCap = "round";
+  for (const side of [-1, 1]) {
+    const [px1, py1] = worldToSkidPx(prev.x + perp.x * side, prev.z + perp.z * side);
+    const [px2, py2] = worldToSkidPx(x + perp.x * side, z + perp.z * side);
+    skidCtx.beginPath();
+    skidCtx.moveTo(px1, py1);
+    skidCtx.lineTo(px2, py2);
+    skidCtx.stroke();
+  }
+  skidDirty = true;
+}
 
 // Đường đua: dải đất màu nâu đậm nối các chốt (đường mòn offroad) + cổng mốc màu tại mỗi chốt.
 const trailPts = [...WAYPOINTS, WAYPOINTS[0]].map(([x, z]) => new T.Vector3(x, terrainHeight(x, z) + 0.15, z));
@@ -238,6 +277,7 @@ function frame(now) {
   for (const w of myRig.wheels) w.rotation.x += wheelSpin * dt;
   const steerAngle = Math.max(-0.5, Math.min(0.5, readIntent().steer * 0.5));
   for (const w of myRig.frontWheels) w.rotation.y = steerAngle;
+  paintSkid("me", myCar.x, myCar.z, myCar.yaw);
 
   // xe người khác: trượt mượt về vị trí mới nhất nhận được
   for (const [id, c] of net.cars) {
@@ -251,7 +291,9 @@ function frame(now) {
     const targetYawRad = (c.yaw * Math.PI) / 180;
     o.group.rotation.y += ((targetYawRad - o.group.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * k;
     for (const w of o.wheels) w.rotation.x += 6 * dt;
+    paintSkid(id, o.group.position.x, o.group.position.z, c.yaw);
   }
+  if (skidDirty) { skidTexture.needsUpdate = true; skidDirty = false; }
 
   // camera bám sau đuôi xe, hơi cao để thấy rõ địa hình gồ ghề phía trước
   const yawRad = (myCar.yaw * Math.PI) / 180;
