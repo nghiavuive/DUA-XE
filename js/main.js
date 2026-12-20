@@ -483,7 +483,7 @@ function syncHud() {
   $("hud-rank").style.whiteSpace = "pre-line";
   const left = Math.ceil(net.countdown);
   $("hud-countdown").textContent = left > 0 ? String(left) : "";
-  const fmt = (ms) => (ms / 1000).toFixed(2) + "s";
+  const fmt = (secs) => secs.toFixed(2) + "s"; // bestLap từ server đã tính bằng giây, không phải mili-giây
   const records = net.records.map((r, i) => `${i + 1}. ${r.name} — ${fmt(r.bestLap)}`).join("\n");
   const recEl = $("hud-records");
   if (recEl) { recEl.textContent = records ? `🏆 Kỷ lục 1 vòng\n${records}` : ""; recEl.style.whiteSpace = "pre-line"; }
