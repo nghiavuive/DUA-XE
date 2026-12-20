@@ -190,6 +190,47 @@ WAYPOINTS.forEach(([x, z], i) => {
     scene.add(pole);
   }
 
+  // Vạch xuất phát/về đích (chốt 0): dựng thêm cổng vòm caro đen-trắng + chữ FINISH nổi bật,
+  // để không bị nhầm với các chốt kiểm tra thường (chỉ khác màu cọc, dễ lướt qua không để ý).
+  if (i === 0) {
+    const checkerCanvas = document.createElement("canvas");
+    checkerCanvas.width = checkerCanvas.height = 64;
+    const cctx = checkerCanvas.getContext("2d");
+    const cell = 16;
+    for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {
+      cctx.fillStyle = (cx + cy) % 2 === 0 ? "#111" : "#fff";
+      cctx.fillRect(cx * cell, cy * cell, cell, cell);
+    }
+    const checkerTex = new T.CanvasTexture(checkerCanvas);
+    checkerTex.wrapS = checkerTex.wrapT = T.RepeatWrapping;
+    checkerTex.repeat.set(5, 1);
+    const archAngle = Math.atan2(WAYPOINTS[1][0] - x, WAYPOINTS[1][1] - z);
+    const arch = new T.Mesh(
+      new T.BoxGeometry(10, 1.1, 0.5),
+      new T.MeshStandardMaterial({ map: checkerTex, roughness: 0.7 })
+    );
+    arch.position.set(x, h + 6.1, z);
+    arch.rotation.y = archAngle;
+    arch.castShadow = true;
+    scene.add(arch);
+
+    const tagCanvas = document.createElement("canvas");
+    tagCanvas.width = 256; tagCanvas.height = 64;
+    const tctx = tagCanvas.getContext("2d");
+    tctx.fillStyle = "#ffd166";
+    tctx.font = "bold 44px sans-serif";
+    tctx.textAlign = "center";
+    tctx.textBaseline = "middle";
+    tctx.fillText("FINISH", 128, 34);
+    const finishTag = new T.Mesh(
+      new T.PlaneGeometry(6, 1.5),
+      new T.MeshStandardMaterial({ map: new T.CanvasTexture(tagCanvas), transparent: true })
+    );
+    finishTag.position.set(x, h + 7.3, z);
+    finishTag.rotation.y = archAngle;
+    scene.add(finishTag);
+  }
+
   // biển chỉ dẫn: đặt lệch bên phải đường, mũi tên quay về hướng chốt kế tiếp
   const [nx, nz] = WAYPOINTS[nextCheckpoint(i)];
   const dirAngle = Math.atan2(nx - x, nz - z);
