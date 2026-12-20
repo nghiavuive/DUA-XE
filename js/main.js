@@ -20,9 +20,62 @@ renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new T.Scene();
-scene.background = new T.Color(0xaed6e8);
-scene.fog = new T.Fog(0xaed6e8, 160, 480);
+
+// Bầu trời: gradient từ xanh đậm trên đỉnh xuống xanh nhạt/vàng ở chân trời, trông sống động hơn màu phẳng.
+function buildSkyTexture() {
+  const c = document.createElement("canvas");
+  c.width = 2; c.height = 512;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#1c5fa8");
+  grad.addColorStop(0.45, "#6fb3e0");
+  grad.addColorStop(0.78, "#cfe9ee");
+  grad.addColorStop(1, "#eef7e0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 2, 512);
+  const tex = new T.CanvasTexture(c);
+  tex.encoding = T.sRGBEncoding;
+  return tex;
+}
+scene.background = buildSkyTexture();
+scene.fog = new T.Fog(0xcfe9ee, 170, 460);
 const camera = new T.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 1000);
+
+// Mây low-poly: vài cụm khối bo tròn thả rải rác trên cao, trôi chậm theo thời gian.
+const clouds = [];
+{
+  const cloudMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, fog: false });
+  for (let i = 0; i < 16; i++) {
+    const g = new T.Group();
+    const puffs = 3 + Math.floor(Math.random() * 3);
+    for (let p = 0; p < puffs; p++) {
+      const puff = new T.Mesh(new T.IcosahedronGeometry(3 + Math.random() * 2.5, 0), cloudMat);
+      puff.position.set((Math.random() - 0.5) * 10, Math.random() * 1.5, (Math.random() - 0.5) * 6);
+      puff.scale.y = 0.55;
+      g.add(puff);
+    }
+    g.position.set((Math.random() - 0.5) * 460, 85 + Math.random() * 45, (Math.random() - 0.5) * 460);
+    scene.add(g);
+    clouds.push(g);
+  }
+}
+
+// Dãy núi low-poly ở xa viền bản đồ, tạo chiều sâu cho đường chân trời.
+{
+  const mountainMat = new T.MeshStandardMaterial({ color: 0x5c7a8a, roughness: 1, flatShading: true });
+  const ringR = 230;
+  const count = 28;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const r = ringR + (Math.random() - 0.5) * 40;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = 30 + Math.random() * 45;
+    const cone = new T.Mesh(new T.ConeGeometry(22 + Math.random() * 14, h, 5), mountainMat);
+    cone.position.set(x, h / 2 - 4, z);
+    cone.rotation.y = Math.random() * Math.PI;
+    scene.add(cone);
+  }
+}
 
 // Ánh sáng: hemisphere cho bóng đổ môi trường dịu, directional làm "nắng" chính có đổ bóng thật.
 scene.add(new T.HemisphereLight(0xdfefff, 0x4a3a2a, 0.9));
@@ -46,8 +99,15 @@ groundGeo.rotateX(-Math.PI / 2);
     const x = pos.getX(i), z = pos.getZ(i);
     const h = terrainHeight(x, z);
     pos.setY(i, h);
-    const shade = 0.42 + Math.max(0, Math.min(1, (h + 2) / 4)) * 0.22;
-    color.setXYZ(i, shade * 0.62, shade * 0.78, shade * 0.38);
+    // Trộn giữa cỏ xanh (vùng thấp/bằng) và đất đá xám-nâu (vùng cao), cộng thêm đốm loang tự nhiên theo nhiễu.
+    const high = Math.max(0, Math.min(1, (h + 1.5) / 3.5));
+    const patch = (Math.sin(x * 0.07 + z * 0.05) + Math.sin(x * 0.02 - z * 0.09)) * 0.5;
+    const grass = { r: 0.30 + patch * 0.05, g: 0.56 + patch * 0.08, b: 0.26 + patch * 0.03 };
+    const rocky = { r: 0.48, g: 0.44, b: 0.40 };
+    const r = grass.r + (rocky.r - grass.r) * high;
+    const g = grass.g + (rocky.g - grass.g) * high;
+    const b = grass.b + (rocky.b - grass.b) * high;
+    color.setXYZ(i, Math.max(0, r), Math.max(0, g), Math.max(0, b));
   }
   groundGeo.setAttribute("color", color);
   groundGeo.computeVertexNormals();
@@ -377,6 +437,11 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (net.lost) { location.reload(); return; }
+
+  for (const cloud of clouds) {
+    cloud.position.x += dt * 1.1;
+    if (cloud.position.x > 260) cloud.position.x = -260;
+  }
 
   if (net.countdown <= 0) {
     myCar.update(readIntent(), dt);
