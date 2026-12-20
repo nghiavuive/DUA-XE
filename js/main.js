@@ -303,25 +303,87 @@ function buildSignMesh(label, color) {
 /** Dựng một thân xe offroad low-poly, có 4 bánh xoay riêng + đèn pha, màu theo người chơi. */
 function buildCarMesh(color) {
   const g = new T.Group();
-  const body = new T.Mesh(new T.BoxGeometry(2.6, 1.0, 4.4), new T.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.2 }));
-  body.position.y = 0.9; body.castShadow = true;
-  g.add(body);
-  const cabin = new T.Mesh(new T.BoxGeometry(1.9, 0.85, 2.0), new T.MeshStandardMaterial({ color: 0xf2f6fb, roughness: 0.3, metalness: 0.1 }));
-  cabin.position.set(0, 1.65, -0.2); cabin.castShadow = true;
+  const bodyMat = new T.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25, flatShading: true });
+  const darkMat = new T.MeshStandardMaterial({ color: 0x1c2026, roughness: 0.6, metalness: 0.3, flatShading: true });
+  const glassMat = new T.MeshStandardMaterial({ color: 0x2b3a4a, roughness: 0.2, metalness: 0.4 });
+
+  // Thân chính: sàn xe thấp, ca-pô trước thon hơn để tạo dáng bán tải offroad thay vì khối hộp đều.
+  const chassis = new T.Mesh(new T.BoxGeometry(2.6, 0.7, 4.6), bodyMat);
+  chassis.position.y = 0.72; chassis.castShadow = true;
+  g.add(chassis);
+  const hood = new T.Mesh(new T.BoxGeometry(2.3, 0.55, 1.5), bodyMat);
+  hood.position.set(0, 0.95, 1.65); hood.castShadow = true;
+  g.add(hood);
+  const bed = new T.Mesh(new T.BoxGeometry(2.3, 0.45, 1.6), bodyMat);
+  bed.position.set(0, 1.0, -1.6); bed.castShadow = true;
+  g.add(bed);
+
+  // Ca-bin + kính chắn gió nghiêng nhẹ, mui có màu sáng tương phản thân xe.
+  const cabin = new T.Mesh(new T.BoxGeometry(1.9, 0.8, 2.0), new T.MeshStandardMaterial({ color: 0xf2f6fb, roughness: 0.4, flatShading: true }));
+  cabin.position.set(0, 1.55, -0.1); cabin.castShadow = true;
   g.add(cabin);
-  const bar = new T.Mesh(new T.BoxGeometry(2.4, 0.18, 0.18), new T.MeshStandardMaterial({ color: 0x222831, roughness: 0.4, metalness: 0.6 }));
-  bar.position.set(0, 2.05, -1.1);
-  g.add(bar);
-  const wheelGeo = new T.CylinderGeometry(0.62, 0.62, 0.5, 16);
-  const wheelMat = new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.9 });
+  const windshield = new T.Mesh(new T.BoxGeometry(1.75, 0.6, 0.1), glassMat);
+  windshield.position.set(0, 1.55, 0.85); windshield.rotation.x = -0.25;
+  g.add(windshield);
+
+  // Khung bảo vệ (roll cage) nhiều thanh thay vì một thanh đơn.
+  const barMat = new T.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.4, metalness: 0.6 });
+  const roofBar = new T.Mesh(new T.BoxGeometry(2.0, 0.12, 0.12), barMat);
+  roofBar.position.set(0, 1.98, -1.05);
+  g.add(roofBar);
+  for (const sx of [-0.95, 0.95]) {
+    const pillar = new T.Mesh(new T.BoxGeometry(0.12, 0.9, 0.12), barMat);
+    pillar.position.set(sx, 1.55, -1.05);
+    g.add(pillar);
+  }
+
+  // Cản trước/sau + chắn bùn (fender) phía trên mỗi bánh cho dáng offroad gồ ghề.
+  const bumperFront = new T.Mesh(new T.BoxGeometry(2.5, 0.35, 0.3), darkMat);
+  bumperFront.position.set(0, 0.55, 2.35); bumperFront.castShadow = true;
+  g.add(bumperFront);
+  const bumperRear = new T.Mesh(new T.BoxGeometry(2.5, 0.35, 0.3), darkMat);
+  bumperRear.position.set(0, 0.55, -2.35); bumperRear.castShadow = true;
+  g.add(bumperRear);
+  for (const [sx, sz] of [[-1.25, 1.5], [1.25, 1.5], [-1.25, -1.5], [1.25, -1.5]]) {
+    const fender = new T.Mesh(new T.BoxGeometry(0.7, 0.25, 1.0), darkMat);
+    fender.position.set(sx, 1.05, sz);
+    g.add(fender);
+  }
+
+  // Đèn pha trắng + đèn hậu đỏ phát sáng nhẹ (emissive) để nhận diện đầu/đuôi xe rõ hơn.
+  const headMat = new T.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff2b0, emissiveIntensity: 0.9, roughness: 0.3 });
+  const tailMat = new T.MeshStandardMaterial({ color: 0xaa1f1f, emissive: 0xff2020, emissiveIntensity: 0.8, roughness: 0.3 });
+  for (const sx of [-0.85, 0.85]) {
+    const head = new T.Mesh(new T.BoxGeometry(0.4, 0.22, 0.12), headMat);
+    head.position.set(sx, 0.95, 2.4);
+    g.add(head);
+    const tail = new T.Mesh(new T.BoxGeometry(0.4, 0.2, 0.1), tailMat);
+    tail.position.set(sx, 0.95, -2.4);
+    g.add(tail);
+  }
+
+  // Bánh xe: lốp chunky + la-zăng tương phản ở giữa, chắn bùn mỏng phía sau mỗi bánh.
+  const wheelGeo = new T.CylinderGeometry(0.66, 0.66, 0.55, 14);
+  const wheelMat = new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.95, flatShading: true });
+  const rimGeo = new T.CylinderGeometry(0.3, 0.3, 0.58, 8);
+  const rimMat = new T.MeshStandardMaterial({ color: 0xcfd6dd, roughness: 0.4, metalness: 0.6 });
+  const flapMat = new T.MeshStandardMaterial({ color: 0x14171b, roughness: 0.9, side: T.DoubleSide });
   const wheels = [];
   for (const [sx, sz] of [[-1.25, 1.5], [1.25, 1.5], [-1.25, -1.5], [1.25, -1.5]]) {
     const wheel = new T.Mesh(wheelGeo, wheelMat);
     wheel.rotation.z = Math.PI / 2;
     wheel.position.set(sx, 0.62, sz);
     wheel.castShadow = true;
+    const rim = new T.Mesh(rimGeo, rimMat);
+    rim.rotation.z = Math.PI / 2;
+    wheel.add(rim);
     g.add(wheel);
     wheels.push(wheel);
+
+    const flap = new T.Mesh(new T.PlaneGeometry(0.55, 0.4), flapMat);
+    flap.position.set(sx, 0.45, sz + Math.sign(sz) * 0.65);
+    flap.rotation.x = -0.35;
+    g.add(flap);
   }
   return { group: g, wheels, frontWheels: [wheels[0], wheels[1]] };
 }
