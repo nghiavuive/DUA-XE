@@ -5,26 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Off-Road Online</title>
 <style>
-  :root { --paper: #f2f6fb; --ink: #06101c; --ember: #ff7a1a; }
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600&display=swap');
+  :root { --paper: #f2f6fb; --ink: #06101c; --ember: #ff7a1a; --ember2: #ffb347; --dim: #8ea3bd; }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: #06101c; color: var(--paper); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+  html, body { height: 100%; margin: 0; background: #060b14; color: var(--paper); font-family: 'Inter', 'Segoe UI', sans-serif; overflow: hidden; }
   #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 16, 28, 0.78); }
+
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(900px 500px at 15% 20%, rgba(255,122,26,0.18), transparent 60%),
+      radial-gradient(900px 600px at 85% 80%, rgba(34,197,94,0.14), transparent 60%),
+      linear-gradient(160deg, #060b14 0%, #0a1726 55%, #0c1d30 100%);
+    overflow: hidden;
+  }
   #menu[hidden] { display: none; }
-  .panel { width: min(92vw, 420px); background: #0c1d30; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 28px; }
-  .panel h1 { margin: 0 0 4px; font-size: 26px; }
-  .panel p.note { color: #9db1c6; font-size: 13px; margin: 0 0 18px; }
-  .panel label { display: block; font-size: 13px; color: #9db1c6; margin: 14px 0 4px; }
-  .panel input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); background: #06101c; color: var(--paper); font-size: 15px; }
-  .row { display: flex; gap: 10px; margin-top: 16px; }
-  button { cursor: pointer; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 14px; font-weight: 700; }
-  button.primary { background: var(--ember); color: #1a0e00; flex: 1; }
-  button.ghost { background: transparent; color: var(--paper); border: 1px solid rgba(255,255,255,0.25); }
+  #menu::before { content: ""; position: absolute; inset: -20%; pointer-events: none;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 46px);
+    animation: driftStripes 16s linear infinite; }
+  @keyframes driftStripes { from { transform: translateX(0); } to { transform: translateX(-46px); } }
+
+  .panel { position: relative; width: min(92vw, 440px); background: linear-gradient(180deg, rgba(18,34,54,0.92), rgba(10,22,38,0.92));
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 30px 32px 26px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,122,26,0.06), inset 0 1px 0 rgba(255,255,255,0.05);
+    backdrop-filter: blur(6px); }
+  .panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 16px 16px 0 0;
+    background: linear-gradient(90deg, var(--ember), var(--ember2), #ffe08a, var(--ember2), var(--ember)); }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .brand .badge { font-size: 34px; filter: drop-shadow(0 4px 10px rgba(255,122,26,0.35)); }
+  .panel h1 { margin: 0; font-family: 'Rajdhani', sans-serif; font-size: 28px; letter-spacing: 0.5px; font-weight: 700;
+    background: linear-gradient(90deg, #fff, #ffd9a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .panel .tagline { margin: 2px 0 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--ember2); font-weight: 600; }
+  .panel p.note { color: var(--dim); font-size: 13px; margin: 14px 0 6px; line-height: 1.5; }
+  .panel label { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--dim); margin: 16px 0 6px; font-weight: 600; }
+  .panel input { width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(6,16,28,0.75); color: var(--paper); font-size: 15px; font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;
+    transition: border-color 0.15s, box-shadow 0.15s; }
+  .panel input::placeholder { color: #51657f; letter-spacing: normal; }
+  .panel input:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 3px rgba(255,122,26,0.18); }
+  .row { display: flex; gap: 10px; margin-top: 20px; }
+  button { cursor: pointer; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 700;
+    letter-spacing: 0.4px; font-family: 'Rajdhani', sans-serif; text-transform: uppercase; transition: transform 0.12s, filter 0.12s, box-shadow 0.12s; }
+  button:active { transform: translateY(1px) scale(0.98); }
+  button.primary { background: linear-gradient(135deg, var(--ember2), var(--ember)); color: #1a0e00; flex: 1;
+    box-shadow: 0 6px 18px rgba(255,122,26,0.35); }
+  button.primary:hover { filter: brightness(1.08); box-shadow: 0 8px 22px rgba(255,122,26,0.45); }
+  button.ghost { background: rgba(255,255,255,0.03); color: var(--paper); border: 1px solid rgba(255,255,255,0.22); }
+  button.ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.35); }
   #err { color: #ff7a7a; font-size: 13px; margin-top: 10px; min-height: 1.2em; }
-  #lobby { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6,16,28,0.6); }
+
+  #lobby { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(900px 600px at 50% 30%, rgba(255,122,26,0.1), transparent 60%), rgba(6,11,20,0.72); backdrop-filter: blur(2px); }
   #lobby[hidden] { display: none; }
-  #lobby ol { list-style: none; margin: 14px 0; padding: 0; max-height: 200px; overflow-y: auto; }
-  #lobby li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #lobby .panel h1 { font-size: 22px; }
+  #lobby ol { list-style: none; margin: 14px 0; padding: 0; max-height: 220px; overflow-y: auto; }
+  #lobby li { padding: 10px 12px; margin-bottom: 6px; border-radius: 8px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06); font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.3px; }
   #hud { position: fixed; inset: 0; pointer-events: none; font-weight: 700; }
   #hud[hidden] { display: none; }
   #hud .top-left { position: absolute; top: 14px; left: 14px; background: rgba(6,16,28,0.65); padding: 8px 14px; border-radius: 8px; font-size: 15px; }
@@ -40,15 +75,15 @@
 
   <div id="menu">
     <div class="panel">
-      <h1>🚙 Off-Road Online</h1>
+      <div class="brand"><span class="badge">🏁</span><div><h1>Off-Road Online</h1><p class="tagline">Đua địa hình nhiều người</p></div></div>
       <p class="note">Tạo phòng mới, đọc mã cho bạn bè, hoặc nhập mã để vào phòng có sẵn.</p>
-      <label for="name">Tên của bạn</label>
+      <label for="name">👤 Tên của bạn</label>
       <input id="name" maxlength="16" placeholder="Tay đua">
-      <label for="code">Mã phòng (để trống nếu tạo mới)</label>
+      <label for="code">🔑 Mã phòng (để trống nếu tạo mới)</label>
       <input id="code" maxlength="4" inputmode="numeric" placeholder="VD: 1234">
       <div class="row">
-        <button class="primary" id="btn-create">Tạo phòng mới</button>
-        <button class="primary" id="btn-join">Vào phòng</button>
+        <button class="primary" id="btn-create">🆕 Tạo phòng mới</button>
+        <button class="primary" id="btn-join">🚀 Vào phòng</button>
       </div>
       <div id="err"></div>
     </div>
@@ -56,12 +91,12 @@
 
   <div id="lobby" hidden>
     <div class="panel">
-      <h1>Mã phòng <span id="lobby-code" style="color:var(--ember)"></span></h1>
+      <div class="brand"><span class="badge">🏎️</span><h1>Mã phòng <span id="lobby-code" style="color:var(--ember)"></span></h1></div>
       <p class="note">Đọc mã này cho bạn bè — họ mở cùng trang, nhập mã này vào ô "Mã phòng".</p>
       <ol id="lobby-list"></ol>
       <div class="row">
-        <button class="primary" id="btn-start">Bắt đầu đua</button>
-        <button class="ghost" id="btn-leave">Rời phòng</button>
+        <button class="primary" id="btn-start">🏁 Bắt đầu đua</button>
+        <button class="ghost" id="btn-leave">← Rời phòng</button>
       </div>
       <p class="note" id="lobby-wait">Chờ chủ phòng bấm bắt đầu…</p>
     </div>
